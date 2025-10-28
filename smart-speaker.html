@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Speaker - Legal Lens Suite</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #4285F4;
+            --secondary: #34A853;
+            --accent: #FBBC05;
+            --destructive: #EA4335;
+            --background: #FFFFFF;
+            --foreground: #1F2937;
+            --muted: #F1F5F9;
+            --muted-foreground: #6B7280;
+            --border: #E5E7EB;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1F2937, #374151);
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        /* Smart Speaker Device */
+        .speaker-device {
+            width: 300px;
+            height: 400px;
+            background: linear-gradient(145deg, #2D3748, #1A202C);
+            border-radius: 2rem;
+            box-shadow: 
+                0 20px 40px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        .speaker-grill {
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, #1A202C 30%, #2D3748 70%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        .speaker-grill::before {
+            content: '';
+            position: absolute;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: repeating-conic-gradient(
+                from 0deg,
+                transparent 0deg 2deg,
+                rgba(255, 255, 255, 0.1) 2deg 4deg
+            );
+        }
+
+        .speaker-center {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(145deg, #4A5568, #2D3748);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+        }
+
+        .led-ring {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .led-ring.listening {
+            border-color: var(--primary);
+            box-shadow: 0 0 20px var(--primary);
+            animation: pulse-ring 2s infinite;
+        }
+
+        .led-ring.speaking {
+            border-color: var(--secondary);
+            box-shadow: 0 0 20px var(--secondary);
+            animation: pulse-ring 1s infinite;
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: translateX(-50%) scale(1); opacity: 1; }
+            100% { transform: translateX(-50%) scale(1.1); opacity: 0.7; }
+        }
+
+        .speaker-brand {
+            position: absolute;
+            bottom: 1rem;
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.6);
+            font-weight: 300;
+        }
+
+        /* Status Display */
+        .status-display {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .status-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .status-subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 1rem;
+        }
+
+        .voice-command {
+            background: rgba(66, 133, 244, 0.2);
+            border: 1px solid rgba(66, 133, 244, 0.3);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            font-style: italic;
+        }
+
+        .ai-response {
+            background: rgba(52, 168, 83, 0.2);
+            border: 1px solid rgba(52, 168, 83, 0.3);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            line-height: 1.6;
+        }
+
+        /* Voice Visualizer */
+        .voice-visualizer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            margin: 1rem 0;
+        }
+
+        .voice-bar {
+            width: 0.25rem;
+            background: var(--primary);
+            border-radius: 0.125rem;
+            animation: voice-pulse 1.5s infinite ease-in-out;
+        }
+
+        .voice-bar:nth-child(1) { height: 1rem; animation-delay: 0s; }
+        .voice-bar:nth-child(2) { height: 1.5rem; animation-delay: 0.1s; }
+        .voice-bar:nth-child(3) { height: 2rem; animation-delay: 0.2s; }
+        .voice-bar:nth-child(4) { height: 1.5rem; animation-delay: 0.3s; }
+        .voice-bar:nth-child(5) { height: 1rem; animation-delay: 0.4s; }
+
+        @keyframes voice-pulse {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(0.3); }
+        }
+
+        /* Controls */
+        .speaker-controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .control-button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .control-button.primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .control-button.primary:hover {
+            background: #3367D6;
+        }
+
+        .control-button.secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .control-button.secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .icon {
+            width: 1rem;
+            height: 1rem;
+            fill: currentColor;
+        }
+
+        /* Conversation History */
+        .conversation-history {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            width: 100%;
+            max-width: 500px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-title {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .conversation-item {
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+        }
+
+        .conversation-item.user {
+            background: rgba(66, 133, 244, 0.2);
+            border-left: 3px solid var(--primary);
+        }
+
+        .conversation-item.assistant {
+            background: rgba(52, 168, 83, 0.2);
+            border-left: 3px solid var(--secondary);
+        }
+
+        .conversation-role {
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            text-transform: uppercase;
+            opacity: 0.8;
+        }
+
+        .conversation-text {
+            font-size: 0.875rem;
+            line-height: 1.5;
+        }
+
+        /* Sample Queries */
+        .sample-queries {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            width: 100%;
+            max-width: 500px;
+            margin-top: 2rem;
+        }
+
+        .queries-title {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .query-item {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.875rem;
+        }
+
+        .query-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(4px);
+        }
+
+        .hidden { display: none; }
+        .show { display: block; }
+
+        @media (max-width: 768px) {
+            .speaker-device {
+                width: 250px;
+                height: 350px;
+            }
+            
+            .speaker-grill {
+                width: 150px;
+                height: 150px;
+            }
+            
+            .led-ring {
+                width: 170px;
+                height: 170px;
+            }
+            
+            .speaker-controls {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Smart Speaker Device -->
+    <div class="speaker-device">
+        <div class="speaker-grill">
+            <div id="ledRing" class="led-ring"></div>
+            <div class="speaker-center">
+                <svg class="icon" style="width: 2rem; height: 2rem;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                    <line x1="12" x2="12" y1="19" y2="22"/>
+                </svg>
+            </div>
+        </div>
+        <div class="speaker-brand">Legal Lens AI</div>
+    </div>
+
+    <!-- Status Display -->
+    <div id="statusDisplay" class="status-display">
+        <h2 id="statusTitle" class="status-title">Legal Lens AI Assistant</h2>
+        <p id="statusSubtitle" class="status-subtitle">Say "Hey Legal Lens" to start</p>
+        
+        <div id="voiceCommand" class="voice-command hidden">
+            <p id="commandText">"Hey Legal Lens, what does this late fee clause mean?"</p>
+        </div>
+        
+        <div id="voiceVisualizer" class="voice-visualizer hidden">
+            <div class="voice-bar"></div>
+            <div class="voice-bar"></div>
+            <div class="voice-bar"></div>
+            <div class="voice-bar"></div>
+            <div class="voice-bar"></div>
+        </div>
+        
+        <div id="aiResponse" class="ai-response hidden">
+            <p id="responseText">The late fee clause in your rental agreement charges ₹500 per day, which is unusually high. Standard late fees are typically 3-5% of monthly rent or a flat fee of ₹1000-2000. I recommend negotiating this clause to avoid excessive penalties.</p>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="speaker-controls">
+        <button id="startButton" class="control-button primary" onclick="startInteraction()">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+            Start Voice Command
+        </button>
+        <button class="control-button secondary" onclick="window.close()">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 12H5m7-7-7 7 7 7"/>
+            </svg>
+            Back to Dashboard
+        </button>
+    </div>
+
+    <!-- Conversation History -->
+    <div id="conversationHistory" class="conversation-history hidden">
+        <h3 class="history-title">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            Conversation History
+        </h3>
+        
+        <div class="conversation-item user">
+            <div class="conversation-role">You</div>
+            <div class="conversation-text">"What does this late fee clause mean?"</div>
+        </div>
+        
+        <div class="conversation-item assistant">
+            <div class="conversation-role">Legal Lens AI</div>
+            <div class="conversation-text">The late fee clause charges ₹500 per day, which is unusually high. Standard late fees are typically 3-5% of monthly rent. I recommend negotiating this clause.</div>
+        </div>
+        
+        <div class="conversation-item user">
+            <div class="conversation-role">You</div>
+            <div class="conversation-text">"How should I negotiate this?"</div>
+        </div>
+        
+        <div class="conversation-item assistant">
+            <div class="conversation-role">Legal Lens AI</div>
+            <div class="conversation-text">Propose a flat monthly late fee of ₹1000-2000 instead of daily charges. You can also suggest a 5-day grace period before penalties apply.</div>
+        </div>
+    </div>
+
+    <!-- Sample Queries -->
+    <div class="sample-queries">
+        <h3 class="queries-title">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                <line x1="12" x2="12.01" y1="17" y2="17"/>
+            </svg>
+            Try Asking
+        </h3>
+        
+        <div class="query-item" onclick="askQuery(this)">
+            "Is my security deposit amount reasonable?"
+        </div>
+        
+        <div class="query-item" onclick="askQuery(this)">
+            "What are my rights as a tenant?"
+        </div>
+        
+        <div class="query-item" onclick="askQuery(this)">
+            "Can the landlord increase rent during the lease?"
+        </div>
+        
+        <div class="query-item" onclick="askQuery(this)">
+            "What happens if I need to terminate early?"
+        </div>
+        
+        <div class="query-item" onclick="askQuery(this)">
+            "Are there any hidden costs in this agreement?"
+        </div>
+    </div>
+
+    <script>
+        let interactionState = 'idle';
+        
+        const responses = {
+            "Is my security deposit amount reasonable?": "Your security deposit of 6 months rent (₹1,50,000) is excessive. Standard practice is 1-2 months rent. This amount ties up significant capital and may indicate predatory practices.",
+            "What are my rights as a tenant?": "As a tenant, you have the right to peaceful enjoyment of the property, timely repairs, proper notice before entry, and return of security deposit minus legitimate deductions.",
+            "Can the landlord increase rent during the lease?": "Based on your agreement, rent increases during the lease term are not mentioned, which typically means the rent is fixed for the duration. Any increases would require mutual consent.",
+            "What happens if I need to terminate early?": "Your agreement requires 30 days written notice. Early termination may result in forfeiture of security deposit unless you negotiate specific early termination clauses.",
+            "Are there any hidden costs in this agreement?": "The agreement mentions you're responsible for utilities and minor repairs. The definition of 'minor repairs' is vague and could lead to unexpected costs. Request clarification."
+        };
+
+        function updateSpeakerState(state) {
+            const ledRing = document.getElementById('ledRing');
+            const statusTitle = document.getElementById('statusTitle');
+            const statusSubtitle = document.getElementById('statusSubtitle');
+            
+            // Reset all states
+            ledRing.className = 'led-ring';
+            
+            switch(state) {
+                case 'idle':
+                    statusTitle.textContent = 'Legal Lens AI Assistant';
+                    statusSubtitle.textContent = 'Say "Hey Legal Lens" to start';
+                    break;
+                case 'listening':
+                    ledRing.classList.add('listening');
+                    statusTitle.textContent = 'Listening...';
+                    statusSubtitle.textContent = 'Ask me about your legal document';
+                    break;
+                case 'processing':
+                    statusTitle.textContent = 'Processing...';
+                    statusSubtitle.textContent = 'Analyzing your question';
+                    break;
+                case 'speaking':
+                    ledRing.classList.add('speaking');
+                    statusTitle.textContent = 'Speaking...';
+                    statusSubtitle.textContent = 'Legal AI Assistant';
+                    break;
+            }
+        }
+
+        function startInteraction() {
+            interactionState = 'listening';
+            updateSpeakerState('listening');
+            
+            // Show voice command
+            document.getElementById('voiceCommand').classList.remove('hidden');
+            document.getElementById('voiceVisualizer').classList.remove('hidden');
+            
+            // Update button
+            const startButton = document.getElementById('startButton');
+            startButton.textContent = 'Listening...';
+            startButton.disabled = true;
+            
+            // Simulate voice recognition
+            setTimeout(() => {
+                interactionState = 'processing';
+                updateSpeakerState('processing');
+                document.getElementById('voiceVisualizer').classList.add('hidden');
+                
+                setTimeout(() => {
+                    interactionState = 'speaking';
+                    updateSpeakerState('speaking');
+                    document.getElementById('aiResponse').classList.remove('hidden');
+                    
+                    setTimeout(() => {
+                        interactionState = 'idle';
+                        updateSpeakerState('idle');
+                        document.getElementById('conversationHistory').classList.remove('hidden');
+                        
+                        // Reset button
+                        startButton.textContent = 'Ask Another Question';
+                        startButton.disabled = false;
+                    }, 4000);
+                }, 2000);
+            }, 3000);
+        }
+
+        function askQuery(element) {
+            const query = element.textContent.replace(/"/g, '');
+            const response = responses[query];
+            
+            if (response) {
+                // Update voice command and response
+                document.getElementById('commandText').textContent = `"${query}"`;
+                document.getElementById('responseText').textContent = response;
+                
+                // Start interaction
+                startInteraction();
+            }
+        }
+
+        // Initialize
+        updateSpeakerState('idle');
+    </script>
+</body>
+</html>

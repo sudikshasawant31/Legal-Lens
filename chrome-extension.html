@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chrome Extension - Legal Lens Suite</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #4285F4;
+            --secondary: #34A853;
+            --accent: #FBBC05;
+            --destructive: #EA4335;
+            --background: #FFFFFF;
+            --foreground: #1F2937;
+            --muted: #F1F5F9;
+            --muted-foreground: #6B7280;
+            --border: #E5E7EB;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #F8F9FA;
+            color: var(--foreground);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Browser Chrome */
+        .browser-chrome {
+            background: #F1F3F4;
+            border-bottom: 1px solid #DADCE0;
+            padding: 0.5rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .browser-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .browser-button {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #E8EAED;
+        }
+
+        .browser-button:hover {
+            background: #DADCE0;
+        }
+
+        .browser-button.close {
+            background: #FF5F56;
+        }
+
+        .browser-button.minimize {
+            background: #FFBD2E;
+        }
+
+        .browser-button.maximize {
+            background: #27CA3F;
+        }
+
+        .address-bar {
+            flex: 1;
+            background: white;
+            border: 1px solid #DADCE0;
+            border-radius: 1.5rem;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+            color: var(--muted-foreground);
+        }
+
+        .extension-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .extension-icon {
+            width: 1.5rem;
+            height: 1.5rem;
+            background: var(--primary);
+            border-radius: 0.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .extension-badge {
+            position: absolute;
+            top: -0.25rem;
+            right: -0.25rem;
+            width: 1rem;
+            height: 1rem;
+            background: var(--destructive);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.625rem;
+            font-weight: bold;
+            color: white;
+        }
+
+        /* Main Layout */
+        .main-layout {
+            display: flex;
+            height: calc(100vh - 3rem);
+        }
+
+        /* Gmail Interface */
+        .gmail-interface {
+            flex: 1;
+            background: white;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .gmail-header {
+            background: #F8F9FA;
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .gmail-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: #EA4335;
+        }
+
+        .gmail-search {
+            flex: 1;
+            max-width: 600px;
+            margin: 0 2rem;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 2rem;
+            font-size: 0.875rem;
+            background: #F1F3F4;
+        }
+
+        .gmail-content {
+            flex: 1;
+            display: flex;
+        }
+
+        .gmail-sidebar {
+            width: 250px;
+            background: #F8F9FA;
+            border-right: 1px solid var(--border);
+            padding: 1rem;
+        }
+
+        .sidebar-item {
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            margin-bottom: 0.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.875rem;
+        }
+
+        .sidebar-item.active {
+            background: #FEF7E0;
+            color: #F9AB00;
+            font-weight: 500;
+        }
+
+        .sidebar-item:hover {
+            background: #F1F3F4;
+        }
+
+        .gmail-main {
+            flex: 1;
+            padding: 1rem 2rem;
+        }
+
+        .email-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .email-item {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .email-item:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .email-item.highlighted {
+            border-left: 4px solid var(--destructive);
+            background: rgba(234, 67, 53, 0.05);
+        }
+
+        .email-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+
+        .email-sender {
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .email-time {
+            font-size: 0.75rem;
+            color: var(--muted-foreground);
+        }
+
+        .email-subject {
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+
+        .email-preview {
+            color: var(--muted-foreground);
+            font-size: 0.875rem;
+            line-height: 1.4;
+        }
+
+        .legal-warning {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            width: 1.5rem;
+            height: 1.5rem;
+            background: var(--destructive);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.75rem;
+        }
+
+        /* Extension Panel */
+        .extension-panel {
+            width: 400px;
+            background: white;
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            box-shadow: -2px 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel-header {
+            background: var(--primary);
+            color: white;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .panel-title {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .close-panel {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            padding: 0.25rem;
+            border-radius: 0.25rem;
+        }
+
+        .close-panel:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .panel-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .alert-banner {
+            background: rgba(234, 67, 53, 0.1);
+            border: 1px solid rgba(234, 67, 53, 0.2);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+
+        .alert-icon {
+            width: 1.5rem;
+            height: 1.5rem;
+            color: var(--destructive);
+            flex-shrink: 0;
+        }
+
+        .alert-content {
+            flex: 1;
+        }
+
+        .alert-title {
+            font-weight: 600;
+            color: var(--destructive);
+            margin-bottom: 0.25rem;
+        }
+
+        .alert-description {
+            font-size: 0.875rem;
+            color: var(--muted-foreground);
+        }
+
+        .analysis-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .section-title {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .risk-items {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .risk-item {
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 1rem;
+        }
+
+        .risk-item.high {
+            border-left: 3px solid var(--destructive);
+            background: rgba(234, 67, 53, 0.05);
+        }
+
+        .risk-item.medium {
+            border-left: 3px solid var(--accent);
+            background: rgba(251, 188, 5, 0.05);
+        }
+
+        .risk-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+
+        .risk-title {
+            font-weight: 500;
+            font-size: 0.875rem;
+        }
+
+        .risk-badge {
+            padding: 0.125rem 0.5rem;
+            border-radius: 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .risk-badge.high {
+            background: rgba(234, 67, 53, 0.1);
+            color: var(--destructive);
+        }
+
+        .risk-badge.medium {
+            background: rgba(251, 188, 5, 0.1);
+            color: #F59E0B;
+        }
+
+        .risk-description {
+            font-size: 0.875rem;
+            color: var(--muted-foreground);
+            line-height: 1.5;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .action-button {
+            padding: 0.75rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .action-button.primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .action-button.primary:hover {
+            background: #3367D6;
+        }
+
+        .action-button.outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--foreground);
+        }
+
+        .action-button.outline:hover {
+            background: var(--muted);
+        }
+
+        .icon {
+            width: 1rem;
+            height: 1rem;
+            fill: currentColor;
+        }
+
+        @media (max-width: 1024px) {
+            .extension-panel {
+                width: 300px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-layout {
+                flex-direction: column;
+            }
+            
+            .extension-panel {
+                width: 100%;
+                height: 50vh;
+            }
+            
+            .gmail-interface {
+                height: 50vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Browser Chrome -->
+    <div class="browser-chrome">
+        <div class="browser-controls">
+            <button class="browser-button close"></button>
+            <button class="browser-button minimize"></button>
+            <button class="browser-button maximize"></button>
+        </div>
+        <input class="address-bar" value="https://mail.google.com/mail/u/0/#inbox" readonly>
+        <div class="extension-toolbar">
+            <div class="extension-icon" title="Legal Lens AI Extension">
+                <div class="extension-badge">2</div>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/>
+                    <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="main-layout">
+        <!-- Gmail Interface -->
+        <div class="gmail-interface">
+            <div class="gmail-header">
+                <div class="gmail-logo">
+                    <svg style="width: 1.5rem; height: 1.5rem;" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z"/>
+                    </svg>
+                    Gmail
+                </div>
+                <div class="gmail-search">
+                    <input class="search-input" placeholder="Search mail" readonly>
+                </div>
+                <div style="width: 100px;"></div>
+            </div>
+
+            <div class="gmail-content">
+                <div class="gmail-sidebar">
+                    <div class="sidebar-item active">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/>
+                        </svg>
+                        Inbox
+                    </div>
+                    <div class="sidebar-item">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="3,11 22,2 13,21 11,13 3,11"/>
+                        </svg>
+                        Sent
+                    </div>
+                    <div class="sidebar-item">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 3h18v18H3zM9 9h6v6H9z"/>
+                        </svg>
+                        Drafts
+                    </div>
+                </div>
+
+                <div class="gmail-main">
+                    <div class="email-list">
+                        <div class="email-item highlighted" onclick="selectEmail(this)">
+                            <div class="legal-warning">!</div>
+                            <div class="email-header">
+                                <span class="email-sender">Rajesh Kumar (Landlord)</span>
+                                <span class="email-time">2:30 PM</span>
+                            </div>
+                            <div class="email-subject">Updated Rental Agreement - Please Review</div>
+                            <div class="email-preview">
+                                Hi Priya, I've attached the updated rental agreement with the new terms we discussed. Please review the security deposit clause and late payment policy...
+                            </div>
+                        </div>
+
+                        <div class="email-item highlighted" onclick="selectEmail(this)">
+                            <div class="legal-warning">!</div>
+                            <div class="email-header">
+                                <span class="email-sender">Legal Services Inc.</span>
+                                <span class="email-time">11:45 AM</span>
+                            </div>
+                            <div class="email-subject">Contract Amendment - Action Required</div>
+                            <div class="email-preview">
+                                Dear Client, We need your signature on the attached contract amendment. Please note the new liability clauses and indemnification terms...
+                            </div>
+                        </div>
+
+                        <div class="email-item" onclick="selectEmail(this)">
+                            <div class="email-header">
+                                <span class="email-sender">Mumbai University</span>
+                                <span class="email-time">9:15 AM</span>
+                            </div>
+                            <div class="email-subject">Semester Registration Confirmation</div>
+                            <div class="email-preview">
+                                Your registration for the upcoming semester has been confirmed. Please find your course schedule and fee receipt attached...
+                            </div>
+                        </div>
+
+                        <div class="email-item" onclick="selectEmail(this)">
+                            <div class="email-header">
+                                <span class="email-sender">Bank of India</span>
+                                <span class="email-time">Yesterday</span>
+                            </div>
+                            <div class="email-subject">Monthly Account Statement</div>
+                            <div class="email-preview">
+                                Your account statement for the month of December is now available. You can download it from our secure portal...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Extension Panel -->
+        <div class="extension-panel">
+            <div class="panel-header">
+                <h3 class="panel-title">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/>
+                        <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/>
+                    </svg>
+                    Legal Analysis
+                </h3>
+                <button class="close-panel" onclick="window.close()">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="panel-content">
+                <div class="alert-banner">
+                    <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                    </svg>
+                    <div class="alert-content">
+                        <div class="alert-title">Legal Risks Detected</div>
+                        <div class="alert-description">
+                            2 emails contain potentially problematic legal terms that require your attention.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="analysis-section">
+                    <h4 class="section-title">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                        </svg>
+                        Email: Rental Agreement Update
+                    </h4>
+                    
+                    <div class="risk-items">
+                        <div class="risk-item high">
+                            <div class="risk-header">
+                                <span class="risk-title">Excessive Security Deposit</span>
+                                <span class="risk-badge high">HIGH RISK</span>
+                            </div>
+                            <p class="risk-description">
+                                The attached agreement requires 6 months rent as security deposit. This is unusually high and ties up significant capital.
+                            </p>
+                        </div>
+
+                        <div class="risk-item high">
+                            <div class="risk-header">
+                                <span class="risk-title">Daily Late Fee Policy</span>
+                                <span class="risk-badge high">HIGH RISK</span>
+                            </div>
+                            <p class="risk-description">
+                                ₹500 per day late fee can accumulate quickly. A 5-day delay would cost ₹2,500. Consider negotiating for a flat fee.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="analysis-section">
+                    <h4 class="section-title">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                        </svg>
+                        Email: Contract Amendment
+                    </h4>
+                    
+                    <div class="risk-items">
+                        <div class="risk-item medium">
+                            <div class="risk-header">
+                                <span class="risk-title">Broad Liability Clauses</span>
+                                <span class="risk-badge medium">REVIEW</span>
+                            </div>
+                            <p class="risk-description">
+                                The indemnification terms are very broad and could expose you to significant liability. Request specific limitations.
+                            </p>
+                        </div>
+
+                        <div class="risk-item medium">
+                            <div class="risk-header">
+                                <span class="risk-title">Unclear Termination Terms</span>
+                                <span class="risk-badge medium">REVIEW</span>
+                            </div>
+                            <p class="risk-description">
+                                The contract amendment doesn't clearly specify termination conditions. This could lead to disputes later.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="action-button primary">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7,10 12,15 17,10"/>
+                            <line x1="12" x2="12" y1="15" y2="3"/>
+                        </svg>
+                        Download Full Analysis
+                    </button>
+                    <button class="action-button outline">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                        </svg>
+                        Call Legal Hotline
+                    </button>
+                    <button class="action-button outline">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                            <polyline points="22,6 12,13 2,6"/>
+                        </svg>
+                        Email Summary to Lawyer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function selectEmail(emailElement) {
+            // Remove previous selections
+            document.querySelectorAll('.email-item').forEach(item => {
+                item.style.backgroundColor = '';
+            });
+            
+            // Highlight selected email
+            emailElement.style.backgroundColor = '#E3F2FD';
+            
+            // Update panel content based on selection
+            const sender = emailElement.querySelector('.email-sender').textContent;
+            const subject = emailElement.querySelector('.email-subject').textContent;
+            
+            // Simple demo - in real implementation, this would analyze the actual email content
+            console.log(`Selected email from ${sender}: ${subject}`);
+        }
+    </script>
+</body>
+</html>

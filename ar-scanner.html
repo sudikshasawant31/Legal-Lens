@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AR Scanner - Legal Lens Suite</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #4285F4;
+            --secondary: #34A853;
+            --accent: #FBBC05;
+            --destructive: #EA4335;
+            --background: #FFFFFF;
+            --foreground: #1F2937;
+            --muted: #F1F5F9;
+            --muted-foreground: #6B7280;
+            --border: #E5E7EB;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Mobile Status Bar */
+        .status-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 1.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .status-left {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .status-right {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .icon {
+            width: 1rem;
+            height: 1rem;
+            fill: currentColor;
+        }
+
+        /* Camera Interface */
+        .camera-container {
+            position: relative;
+            height: 100vh;
+            background: linear-gradient(135deg, #374151, #1F2937);
+        }
+
+        .camera-viewfinder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .document-frame {
+            width: 20rem;
+            height: 24rem;
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            border-radius: 0.5rem;
+            position: relative;
+        }
+
+        /* Corner guides */
+        .corner-guide {
+            position: absolute;
+            width: 1.5rem;
+            height: 1.5rem;
+            border: 2px solid white;
+        }
+
+        .corner-guide.top-left {
+            top: -0.5rem;
+            left: -0.5rem;
+            border-right: none;
+            border-bottom: none;
+        }
+
+        .corner-guide.top-right {
+            top: -0.5rem;
+            right: -0.5rem;
+            border-left: none;
+            border-bottom: none;
+        }
+
+        .corner-guide.bottom-left {
+            bottom: -0.5rem;
+            left: -0.5rem;
+            border-right: none;
+            border-top: none;
+        }
+
+        .corner-guide.bottom-right {
+            bottom: -0.5rem;
+            right: -0.5rem;
+            border-left: none;
+            border-top: none;
+        }
+
+        /* Document content simulation */
+        .document-content {
+            padding: 1rem;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.75rem;
+        }
+
+        .document-title {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .document-lines {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .document-line {
+            height: 0.5rem;
+            border-radius: 0.125rem;
+        }
+
+        .line-normal { background: rgba(255, 255, 255, 0.2); }
+        .line-risky { background: rgba(234, 67, 53, 0.6); }
+        .line-safe { background: rgba(52, 168, 83, 0.6); }
+
+        /* Scanning overlay */
+        .scanning-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(66, 133, 244, 0.2);
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .scanning-icon {
+            width: 3rem;
+            height: 3rem;
+            color: var(--primary);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Camera Controls */
+        .camera-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        .controls-main {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 2rem 2rem 1.5rem;
+        }
+
+        .control-button {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            transition: background 0.2s;
+        }
+
+        .control-button:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .capture-button {
+            width: 5rem;
+            height: 5rem;
+            border-radius: 50%;
+            background: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .capture-button:hover {
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .capture-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .capture-icon {
+            width: 2rem;
+            height: 2rem;
+            color: black;
+        }
+
+        .controls-text {
+            text-align: center;
+            padding-bottom: 1rem;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.875rem;
+        }
+
+        /* Scanning indicator */
+        .scanning-indicator {
+            position: absolute;
+            top: 5rem;
+            left: 1rem;
+            right: 1rem;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            text-align: center;
+        }
+
+        .scanning-dots {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .scanning-dot {
+            width: 0.5rem;
+            height: 0.5rem;
+            background: var(--primary);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+
+        .scanning-dot:nth-child(1) { animation-delay: -0.32s; }
+        .scanning-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* Results Screen */
+        .results-screen {
+            display: none;
+            height: 100vh;
+            background: var(--background);
+            color: var(--foreground);
+            overflow-y: auto;
+        }
+
+        .results-header {
+            position: sticky;
+            top: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 0.75rem 1rem;
+            margin-top: 2rem;
+        }
+
+        .results-header-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .back-button {
+            background: none;
+            border: none;
+            color: var(--foreground);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            border-radius: 0.25rem;
+        }
+
+        .back-button:hover {
+            background: var(--muted);
+        }
+
+        .results-badge {
+            background: var(--muted);
+            color: var(--muted-foreground);
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+        }
+
+        .results-content {
+            padding: 1rem;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .summary-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            text-align: center;
+        }
+
+        .summary-card.risk {
+            border-color: rgba(234, 67, 53, 0.3);
+            background: rgba(234, 67, 53, 0.05);
+        }
+
+        .summary-card.safe {
+            border-color: rgba(52, 168, 83, 0.3);
+            background: rgba(52, 168, 83, 0.05);
+        }
+
+        .summary-icon {
+            width: 1.5rem;
+            height: 1.5rem;
+            margin: 0 auto 0.25rem;
+        }
+
+        .summary-icon.risk { color: var(--destructive); }
+        .summary-icon.safe { color: var(--secondary); }
+
+        .summary-number {
+            font-size: 1.125rem;
+            font-weight: bold;
+            margin-bottom: 0.25rem;
+        }
+
+        .summary-label {
+            font-size: 0.75rem;
+        }
+
+        .analysis-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .analysis-title {
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+
+        .clause-item {
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            margin-bottom: 0.75rem;
+            transition: all 0.2s;
+        }
+
+        .clause-item.risk {
+            background: rgba(234, 67, 53, 0.1);
+            border: 1px solid rgba(234, 67, 53, 0.2);
+        }
+
+        .clause-item.safe {
+            background: rgba(52, 168, 83, 0.1);
+            border: 1px solid rgba(52, 168, 83, 0.2);
+        }
+
+        .clause-item:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .clause-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .clause-text {
+            font-weight: 500;
+            font-size: 0.875rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .clause-text.risk { color: var(--destructive); }
+        .clause-text.safe { color: var(--secondary); }
+
+        .clause-hint {
+            font-size: 0.75rem;
+            color: var(--muted-foreground);
+        }
+
+        .clause-icon {
+            width: 1rem;
+            height: 1rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .action-button {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .action-button.primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .action-button.primary:hover {
+            background: #3367D6;
+        }
+
+        .action-button.outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--foreground);
+        }
+
+        .action-button.outline:hover {
+            background: var(--muted);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .modal-content {
+            width: 100%;
+            max-width: 28rem;
+            margin: 1rem;
+            background: white;
+            border-radius: 1rem 1rem 0 0;
+            padding: 1.5rem;
+            color: var(--foreground);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .modal-title {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .close-button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 0.25rem;
+        }
+
+        .close-button:hover {
+            background: var(--muted);
+        }
+
+        .modal-body {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .clause-quote {
+            padding: 0.75rem;
+            background: var(--muted);
+            border-radius: 0.5rem;
+            font-family: monospace;
+            font-size: 0.875rem;
+        }
+
+        .explanation-text {
+            font-size: 0.875rem;
+            color: var(--muted-foreground);
+        }
+
+        .hindi-section {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem;
+            background: rgba(66, 133, 244, 0.05);
+            border-radius: 0.5rem;
+        }
+
+        .hindi-icon {
+            width: 1rem;
+            height: 1rem;
+            color: var(--primary);
+        }
+
+        .hindi-text {
+            font-size: 0.875rem;
+        }
+
+        .modal-button {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .modal-button:hover {
+            background: #3367D6;
+        }
+
+        .hidden { display: none; }
+        .show { display: flex; }
+    </style>
+</head>
+<body>
+    <!-- Mobile Status Bar -->
+    <div class="status-bar">
+        <div class="status-left">
+            <span>9:41</span>
+        </div>
+        <div class="status-right">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 17h20v2H2zm1.15-4.05L4 11l.85 1.95L6.8 13l-1.95.85L4 15.8l-.85-1.95L1.2 13l1.95-.85zm6.7-6.7L10.7 5l.85 1.95L13.5 7l-1.95.85L10.7 9.8 9.85 7.85 7.9 7l1.95-.85zm7.15 6.7L18 11l.85 1.95L20.8 13l-1.95.85L18 15.8l-.85-1.95L15.2 13l1.95-.85z"/>
+            </svg>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+                <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+                <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+                <line x1="12" x2="12.01" y1="20" y2="20"/>
+            </svg>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect width="18" height="10" x="3" y="7" rx="2"/>
+                <line x1="9" x2="9" y1="7" y2="17"/>
+            </svg>
+            <span style="font-size: 0.75rem;">100%</span>
+        </div>
+    </div>
+
+    <!-- Camera Interface -->
+    <div id="cameraInterface" class="camera-container">
+        <div class="camera-viewfinder">
+            <div class="document-frame">
+                <div class="corner-guide top-left"></div>
+                <div class="corner-guide top-right"></div>
+                <div class="corner-guide bottom-left"></div>
+                <div class="corner-guide bottom-right"></div>
+
+                <div class="document-content">
+                    <div class="document-title">RENTAL AGREEMENT</div>
+                    <div class="document-lines">
+                        <div class="document-line line-normal"></div>
+                        <div class="document-line line-normal" style="width: 75%;"></div>
+                        <div class="document-line line-risky" style="width: 66%;"></div>
+                        <div class="document-line line-normal"></div>
+                        <div class="document-line line-safe" style="width: 50%;"></div>
+                    </div>
+                </div>
+
+                <div id="scanningOverlay" class="scanning-overlay hidden">
+                    <svg class="scanning-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="13,2 3,14 12,14 11,22 21,10 12,10 13,2"/>
+                    </svg>
+                    <p style="font-size: 0.875rem; font-weight: 500;">Scanning...</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="camera-controls">
+            <div class="controls-main">
+                <button class="control-button" onclick="window.close()">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 12H5m7-7-7 7 7 7"/>
+                    </svg>
+                </button>
+
+                <button id="captureButton" class="capture-button" onclick="startScanning()">
+                    <svg class="capture-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                        <circle cx="12" cy="13" r="3"/>
+                    </svg>
+                </button>
+
+                <div style="width: 2rem;"></div>
+            </div>
+
+            <div class="controls-text">
+                <p id="instructionText">Position document in frame</p>
+            </div>
+        </div>
+
+        <div id="scanningIndicator" class="scanning-indicator hidden">
+            <div class="scanning-dots">
+                <div class="scanning-dot"></div>
+                <div class="scanning-dot"></div>
+                <div class="scanning-dot"></div>
+            </div>
+            <p style="font-size: 0.875rem;">AI analyzing clauses...</p>
+        </div>
+    </div>
+
+    <!-- Results Screen -->
+    <div id="resultsScreen" class="results-screen">
+        <div class="results-header">
+            <div class="results-header-content">
+                <button class="back-button" onclick="resetScanner()">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 12H5m7-7-7 7 7 7"/>
+                    </svg>
+                    Scan Again
+                </button>
+                <h1 style="font-weight: 600;">Analysis Results</h1>
+                <div class="results-badge">Complete</div>
+            </div>
+        </div>
+
+        <div class="results-content">
+            <div class="summary-grid">
+                <div class="summary-card risk">
+                    <svg class="summary-icon risk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                    </svg>
+                    <div class="summary-number risk">1</div>
+                    <p class="summary-label">High Risk</p>
+                </div>
+
+                <div class="summary-card safe">
+                    <svg class="summary-icon safe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <div class="summary-number safe">1</div>
+                    <p class="summary-label">Standard</p>
+                </div>
+            </div>
+
+            <div class="analysis-card">
+                <h3 class="analysis-title">Detected Clauses</h3>
+                <div class="clause-item risk" onclick="showModal('risky')">
+                    <div class="clause-content">
+                        <div>
+                            <p class="clause-text risk">Late fee: ₹500/day</p>
+                            <p class="clause-hint">Tap for explanation</p>
+                        </div>
+                        <svg class="clause-icon" style="color: var(--destructive);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="clause-item safe" onclick="showModal('safe')">
+                    <div class="clause-content">
+                        <div>
+                            <p class="clause-text safe">30-day notice period</p>
+                            <p class="clause-hint">Tap for explanation</p>
+                        </div>
+                        <svg class="clause-icon" style="color: var(--secondary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button class="action-button primary">Share Analysis</button>
+                <button class="action-button outline" onclick="resetScanner()">Scan Another Document</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modalOverlay" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle" class="modal-title">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                    </svg>
+                    <span>High Risk Clause Detected</span>
+                </h3>
+                <button class="close-button" onclick="closeModal()">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div class="clause-quote">
+                    <p id="modalClauseText">"Late fee ₹500/day"</p>
+                </div>
+
+                <div>
+                    <p id="modalExplanation" class="explanation-text">
+                        This daily late fee is unusually high and could result in significant penalties. Standard late fees are typically 3-5% of monthly rent.
+                    </p>
+                </div>
+
+                <div class="hindi-section">
+                    <svg class="hindi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                    </svg>
+                    <p id="modalHindi" class="hindi-text">
+                        यह दैनिक विलंब शुल्क असामान्य रूप से अधिक है और इसके परिणामस्वरूप महत्वपूर्ण जुर्माना हो सकता है।
+                    </p>
+                </div>
+
+                <button class="modal-button" onclick="closeModal()">Got it</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const clauseData = {
+            risky: {
+                title: "High Risk Clause Detected",
+                text: "Late fee ₹500/day",
+                explanation: "This daily late fee is unusually high and could result in significant penalties. Standard late fees are typically 3-5% of monthly rent.",
+                hindi: "यह दैनिक विलंब शुल्क असामान्य रूप से अधिक है और इसके परिणामस्वरूप महत्वपूर्ण जुर्माना हो सकता है।",
+                icon: `<path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>`,
+                color: "var(--destructive)"
+            },
+            safe: {
+                title: "Standard Clause",
+                text: "30-day notice period",
+                explanation: "This is a standard notice period that protects both tenant and landlord rights. It provides adequate time for both parties to make arrangements.",
+                hindi: "यह एक मानक नोटिस अवधि है जो किरायेदार और मकान मालिक दोनों के अधिकारों की रक्षा करती है।",
+                icon: `<path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>`,
+                color: "var(--secondary)"
+            }
+        };
+
+        function startScanning() {
+            const captureButton = document.getElementById('captureButton');
+            const scanningOverlay = document.getElementById('scanningOverlay');
+            const scanningIndicator = document.getElementById('scanningIndicator');
+            const instructionText = document.getElementById('instructionText');
+
+            captureButton.disabled = true;
+            scanningOverlay.classList.remove('hidden');
+            scanningIndicator.classList.remove('hidden');
+            instructionText.textContent = 'Analyzing document...';
+
+            setTimeout(() => {
+                scanningOverlay.classList.add('hidden');
+                scanningIndicator.classList.add('hidden');
+                showResults();
+            }, 3000);
+        }
+
+        function showResults() {
+            document.getElementById('cameraInterface').style.display = 'none';
+            document.getElementById('resultsScreen').style.display = 'block';
+        }
+
+        function resetScanner() {
+            document.getElementById('cameraInterface').style.display = 'block';
+            document.getElementById('resultsScreen').style.display = 'none';
+            document.getElementById('captureButton').disabled = false;
+            document.getElementById('instructionText').textContent = 'Position document in frame';
+        }
+
+        function showModal(type) {
+            const modal = document.getElementById('modalOverlay');
+            const data = clauseData[type];
+            
+            document.getElementById('modalTitle').innerHTML = `
+                <svg class="icon" style="color: ${data.color};" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    ${data.icon}
+                </svg>
+                <span>${data.title}</span>
+            `;
+            document.getElementById('modalClauseText').textContent = `"${data.text}"`;
+            document.getElementById('modalExplanation').textContent = data.explanation;
+            document.getElementById('modalHindi').textContent = data.hindi;
+            
+            modal.classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('show');
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('modalOverlay').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>

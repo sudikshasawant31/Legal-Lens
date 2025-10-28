@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Hotline - Legal Lens Suite</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #4285F4;
+            --secondary: #34A853;
+            --accent: #FBBC05;
+            --destructive: #EA4335;
+            --background: #FFFFFF;
+            --foreground: #1F2937;
+            --muted: #F1F5F9;
+            --muted-foreground: #6B7280;
+            --border: #E5E7EB;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Phone Status Bar */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 1.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .status-left {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .status-right {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .icon {
+            width: 1rem;
+            height: 1rem;
+            fill: currentColor;
+        }
+
+        /* Call Header */
+        .call-header {
+            text-align: center;
+            padding: 2rem 0;
+        }
+
+        .call-status {
+            margin-bottom: 1rem;
+        }
+
+        .status-badge {
+            background: #22C55E;
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+            display: inline-block;
+        }
+
+        .status-badge.calling {
+            background: var(--accent);
+            color: black;
+        }
+
+        .status-badge.ended {
+            background: #6B7280;
+        }
+
+        .call-title {
+            font-size: 1.25rem;
+            font-weight: 300;
+            margin-bottom: 0.5rem;
+        }
+
+        .call-subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.875rem;
+        }
+
+        /* Contact Avatar */
+        .contact-section {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .contact-avatar {
+            width: 10rem;
+            height: 10rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .avatar-icon {
+            width: 5rem;
+            height: 5rem;
+        }
+
+        .pulse-ring {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1.3);
+                opacity: 0;
+            }
+        }
+
+        /* Voice Transcript */
+        .transcript-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 1rem;
+            padding: 1rem;
+            max-width: 20rem;
+            margin: 0 auto;
+        }
+
+        .transcript-text {
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 0.75rem;
+        }
+
+        .voice-visualizer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+        }
+
+        .voice-bar {
+            width: 0.25rem;
+            background: var(--primary);
+            border-radius: 0.125rem;
+            animation: voice-pulse 1.5s infinite ease-in-out;
+        }
+
+        .voice-bar:nth-child(1) { height: 1rem; animation-delay: 0s; }
+        .voice-bar:nth-child(2) { height: 0.75rem; animation-delay: 0.1s; }
+        .voice-bar:nth-child(3) { height: 1.25rem; animation-delay: 0.2s; }
+        .voice-bar:nth-child(4) { height: 0.5rem; animation-delay: 0.3s; }
+
+        @keyframes voice-pulse {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(0.3); }
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            text-align: center;
+            margin: 2rem 0;
+        }
+
+        .progress-bar {
+            width: 12rem;
+            height: 0.25rem;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 0.125rem;
+            margin: 0 auto 1rem;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 0.125rem;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.875rem;
+        }
+
+        /* Call Controls */
+        .call-controls {
+            padding: 0 2rem 3rem;
+        }
+
+        .primary-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .control-button {
+            width: 4rem;
+            height: 4rem;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .control-button.mute {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .control-button.mute.active {
+            background: var(--destructive);
+        }
+
+        .control-button.end-call {
+            background: var(--destructive);
+        }
+
+        .control-button.end-call:hover {
+            background: #DC2626;
+        }
+
+        .control-button.speaker {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .control-button.speaker.active {
+            background: var(--primary);
+        }
+
+        .control-button.call-start {
+            background: #22C55E;
+            width: 4rem;
+            height: 4rem;
+        }
+
+        .control-button.call-start:hover {
+            background: #16A34A;
+        }
+
+        .control-icon {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+
+        .secondary-controls {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        .secondary-button {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: background 0.2s;
+        }
+
+        .secondary-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .secondary-icon {
+            width: 1rem;
+            height: 1rem;
+        }
+
+        /* End Call Screen */
+        .end-call-actions {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .action-button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .action-button.primary {
+            background: #22C55E;
+            color: white;
+        }
+
+        .action-button.primary:hover {
+            background: #16A34A;
+        }
+
+        .action-button.secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .action-button.secondary:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .hidden { display: none; }
+        .show { display: flex; }
+    </style>
+</head>
+<body>
+    <!-- Phone Status Bar -->
+    <div class="status-bar">
+        <div class="status-left">
+            <span>9:41</span>
+        </div>
+        <div class="status-right">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 17h20v2H2zm1.15-4.05L4 11l.85 1.95L6.8 13l-1.95.85L4 15.8l-.85-1.95L1.2 13l1.95-.85zm6.7-6.7L10.7 5l.85 1.95L13.5 7l-1.95.85L10.7 9.8 9.85 7.85 7.9 7l1.95-.85zm7.15 6.7L18 11l.85 1.95L20.8 13l-1.95.85L18 15.8l-.85-1.95L15.2 13l1.95-.85z"/>
+            </svg>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+                <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+                <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+                <line x1="12" x2="12.01" y1="20" y2="20"/>
+            </svg>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect width="18" height="10" x="3" y="7" rx="2"/>
+                <line x1="9" x2="9" y1="7" y2="17"/>
+            </svg>
+            <span style="font-size: 0.75rem;">100%</span>
+        </div>
+    </div>
+
+    <!-- Call Header -->
+    <div class="call-header">
+        <div id="callStatus" class="call-status">
+            <!-- Status badge will be inserted here -->
+        </div>
+        <h2 id="callTitle" class="call-title">Legal AI Hotline</h2>
+        <p id="callSubtitle" class="call-subtitle">+91 1800-LEGAL-AI</p>
+    </div>
+
+    <!-- Contact Section -->
+    <div class="contact-section">
+        <div class="contact-avatar">
+            <div id="pulseRing" class="pulse-ring hidden"></div>
+            <svg id="avatarIcon" class="avatar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+            </svg>
+        </div>
+
+        <!-- Voice Transcript (hidden initially) -->
+        <div id="transcriptCard" class="transcript-card hidden">
+            <p id="transcriptText" class="transcript-text">
+                Hello! I've analyzed your rental agreement. I found one concerning clause about late fees.
+            </p>
+            <div id="voiceVisualizer" class="voice-visualizer hidden">
+                <div class="voice-bar"></div>
+                <div class="voice-bar"></div>
+                <div class="voice-bar"></div>
+                <div class="voice-bar"></div>
+            </div>
+        </div>
+
+        <!-- Progress Bar (for calling state) -->
+        <div id="progressContainer" class="progress-container hidden">
+            <div class="progress-bar">
+                <div id="progressFill" class="progress-fill" style="width: 0%;"></div>
+            </div>
+            <p class="progress-text">Analyzing your document...</p>
+        </div>
+
+        <!-- End Call Summary -->
+        <div id="endCallSummary" class="hidden" style="text-align: center; color: rgba(255, 255, 255, 0.7); font-size: 0.875rem; margin-bottom: 1.5rem;">
+            <p>Summary sent to your phone</p>
+        </div>
+    </div>
+
+    <!-- Call Controls -->
+    <div class="call-controls">
+        <!-- Idle State -->
+        <div id="idleControls" class="primary-controls">
+            <button class="control-button call-start" onclick="startCall()">
+                <svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Active Call Controls -->
+        <div id="activeControls" class="hidden">
+            <div class="primary-controls">
+                <button id="muteButton" class="control-button mute" onclick="toggleMute()">
+                    <svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                        <line x1="12" x2="12" y1="19" y2="22"/>
+                    </svg>
+                </button>
+
+                <button class="control-button end-call" onclick="endCall()">
+                    <svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27z"/>
+                        <line x1="22" x2="2" y1="2" y2="22"/>
+                    </svg>
+                </button>
+
+                <button id="speakerButton" class="control-button speaker" onclick="toggleSpeaker()">
+                    <svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="secondary-controls">
+                <button class="secondary-button" onclick="replayMessage()">
+                    <svg class="secondary-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+                        <path d="M21 3v5h-5"/>
+                        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+                        <path d="M8 16H3v5"/>
+                    </svg>
+                    Replay
+                </button>
+                <button class="secondary-button" onclick="switchLanguage()">
+                    <svg class="secondary-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M5 8l6 6"/>
+                        <path d="M4 14l6-6 2-3"/>
+                        <path d="M2 5h12"/>
+                        <path d="M7 2h1"/>
+                        <path d="M22 22l-5-10-5 10"/>
+                        <path d="M14 18h6"/>
+                    </svg>
+                    Hindi
+                </button>
+                <button class="secondary-button" onclick="sendSMS()">
+                    <svg class="secondary-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                    </svg>
+                    SMS
+                </button>
+            </div>
+        </div>
+
+        <!-- End Call Actions -->
+        <div id="endCallActions" class="end-call-actions hidden">
+            <button class="action-button primary" onclick="resetCall()">
+                <svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                </svg>
+                Call Again
+            </button>
+            <button class="action-button secondary" onclick="viewSMS()">
+                <svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+                View SMS
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let callState = 'idle';
+        let messageIndex = 0;
+        let isMuted = false;
+        let isSpeakerOn = false;
+        let progressInterval;
+
+        const voiceMessages = [
+            {
+                text: "Hello! I've analyzed your rental agreement. I found one concerning clause about late fees.",
+                duration: 4000
+            },
+            {
+                text: "The penalty clause states ₹500 per day for late rent. This is unusually high compared to standard rates.",
+                duration: 5000
+            },
+            {
+                text: "I recommend negotiating this to a flat fee of ₹1000-2000 or 5% of monthly rent, whichever is lower.",
+                duration: 5000
+            }
+        ];
+
+        function updateCallState(newState) {
+            callState = newState;
+            const statusElement = document.getElementById('callStatus');
+            const titleElement = document.getElementById('callTitle');
+            const subtitleElement = document.getElementById('callSubtitle');
+            const avatarIcon = document.getElementById('avatarIcon');
+            const pulseRing = document.getElementById('pulseRing');
+
+            // Hide all control groups
+            document.getElementById('idleControls').classList.add('hidden');
+            document.getElementById('activeControls').classList.add('hidden');
+            document.getElementById('endCallActions').classList.add('hidden');
+            document.getElementById('progressContainer').classList.add('hidden');
+            document.getElementById('transcriptCard').classList.add('hidden');
+            document.getElementById('endCallSummary').classList.add('hidden');
+
+            switch (newState) {
+                case 'idle':
+                    statusElement.innerHTML = '';
+                    titleElement.textContent = 'Legal AI Hotline';
+                    subtitleElement.textContent = '+91 1800-LEGAL-AI';
+                    avatarIcon.innerHTML = `<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>`;
+                    pulseRing.classList.add('hidden');
+                    document.getElementById('idleControls').classList.remove('hidden');
+                    break;
+
+                case 'calling':
+                    statusElement.innerHTML = '<div class="status-badge calling">Calling...</div>';
+                    titleElement.textContent = 'Legal AI Assistant';
+                    subtitleElement.textContent = 'Connecting to AI assistant...';
+                    avatarIcon.innerHTML = `<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>`;
+                    pulseRing.classList.remove('hidden');
+                    document.getElementById('progressContainer').classList.remove('hidden');
+                    document.getElementById('activeControls').classList.remove('hidden');
+                    startProgress();
+                    break;
+
+                case 'connected':
+                    statusElement.innerHTML = '<div class="status-badge">Connected</div>';
+                    titleElement.textContent = 'Legal AI Assistant';
+                    subtitleElement.textContent = 'Document analysis ready';
+                    avatarIcon.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>`;
+                    pulseRing.classList.add('hidden');
+                    document.getElementById('activeControls').classList.remove('hidden');
+                    break;
+
+                case 'speaking':
+                    statusElement.innerHTML = '<div class="status-badge">00:34</div>';
+                    titleElement.textContent = 'Legal AI Assistant';
+                    subtitleElement.textContent = 'Speaking...';
+                    avatarIcon.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>`;
+                    document.getElementById('transcriptCard').classList.remove('hidden');
+                    document.getElementById('activeControls').classList.remove('hidden');
+                    break;
+
+                case 'ended':
+                    statusElement.innerHTML = '<div class="status-badge ended">Call Ended</div>';
+                    titleElement.textContent = 'Legal AI Assistant';
+                    subtitleElement.textContent = 'Call duration: 2:34';
+                    avatarIcon.innerHTML = `<path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27z"/><line x1="22" x2="2" y1="2" y2="22"/>`;
+                    pulseRing.classList.add('hidden');
+                    document.getElementById('endCallSummary').classList.remove('hidden');
+                    document.getElementById('endCallActions').classList.remove('hidden');
+                    break;
+            }
+        }
+
+        function startProgress() {
+            let progress = 0;
+            const progressFill = document.getElementById('progressFill');
+            
+            progressInterval = setInterval(() => {
+                progress += 2;
+                progressFill.style.width = progress + '%';
+                
+                if (progress >= 100) {
+                    clearInterval(progressInterval);
+                }
+            }, 40);
+        }
+
+        function startCall() {
+            updateCallState('calling');
+            
+            setTimeout(() => {
+                updateCallState('connected');
+                setTimeout(() => {
+                    updateCallState('speaking');
+                    playMessages();
+                }, 1000);
+            }, 2000);
+        }
+
+        function playMessages() {
+            if (messageIndex < voiceMessages.length) {
+                const message = voiceMessages[messageIndex];
+                document.getElementById('transcriptText').textContent = message.text;
+                document.getElementById('voiceVisualizer').classList.remove('hidden');
+
+                setTimeout(() => {
+                    document.getElementById('voiceVisualizer').classList.add('hidden');
+                    messageIndex++;
+                    
+                    setTimeout(() => {
+                        if (messageIndex < voiceMessages.length) {
+                            playMessages();
+                        } else {
+                            updateCallState('ended');
+                        }
+                    }, 1000);
+                }, message.duration);
+            }
+        }
+
+        function endCall() {
+            updateCallState('ended');
+            if (progressInterval) {
+                clearInterval(progressInterval);
+            }
+        }
+
+        function resetCall() {
+            messageIndex = 0;
+            isMuted = false;
+            isSpeakerOn = false;
+            updateCallState('idle');
+            
+            // Reset button states
+            document.getElementById('muteButton').classList.remove('active');
+            document.getElementById('speakerButton').classList.remove('active');
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const muteButton = document.getElementById('muteButton');
+            
+            if (isMuted) {
+                muteButton.classList.add('active');
+                muteButton.innerHTML = `<svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="2" x2="22" y1="2" y2="22"/>
+                    <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/>
+                    <path d="M15.54 8.46A5 5 0 0 1 17 12v-2a3 3 0 0 0-3-3Z"/>
+                    <path d="M9 9v3a3 3 0 0 0 5.12 2.12"/>
+                    <path d="M15 9.34V5a3 3 0 0 0-5.94-.6"/>
+                    <path d="M9 18h.01"/>
+                    <line x1="12" x2="12" y1="19" y2="22"/>
+                </svg>`;
+            } else {
+                muteButton.classList.remove('active');
+                muteButton.innerHTML = `<svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                    <line x1="12" x2="12" y1="19" y2="22"/>
+                </svg>`;
+            }
+        }
+
+        function toggleSpeaker() {
+            isSpeakerOn = !isSpeakerOn;
+            const speakerButton = document.getElementById('speakerButton');
+            
+            if (isSpeakerOn) {
+                speakerButton.classList.add('active');
+            } else {
+                speakerButton.classList.remove('active');
+            }
+        }
+
+        function replayMessage() {
+            if (messageIndex > 0) {
+                messageIndex--;
+                playMessages();
+            }
+        }
+
+        function switchLanguage() {
+            // Toggle between English and Hindi
+            const currentText = document.getElementById('transcriptText').textContent;
+            const hindiTexts = [
+                "नमस्ते! मैंने आपके किराया समझौते का विश्लेषण किया है। मुझे देर से फीस के बारे में एक चिंताजनक खंड मिला है।",
+                "दंड खंड में देर से किराए के लिए प्रति दिन ₹500 का उल्लेख है। यह मानक दरों की तुलना में असामान्य रूप से अधिक है।",
+                "मैं इसे ₹1000-2000 की फ्लैट फीस या मासिक किराए के 5% पर बातचीत करने की सिफारिश करता हूं, जो भी कम हो।"
+            ];
+            
+            // Simple toggle for demo purposes
+            if (currentText.includes('Hello')) {
+                document.getElementById('transcriptText').textContent = hindiTexts[0];
+            } else if (currentText.includes('penalty')) {
+                document.getElementById('transcriptText').textContent = hindiTexts[1];
+            } else if (currentText.includes('recommend')) {
+                document.getElementById('transcriptText').textContent = hindiTexts[2];
+            }
+        }
+
+        function sendSMS() {
+            alert('SMS summary sent to your phone!');
+        }
+
+        function viewSMS() {
+            alert('Opening SMS with legal analysis summary...');
+        }
+
+        // Initialize
+        updateCallState('idle');
+    </script>
+</body>
+</html>

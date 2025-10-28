@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>LegalLens AI Assistant (Offline)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .chat-container { height: 70vh; overflow-y: auto; }
+    .message { margin: 8px 0; padding: 10px 15px; border-radius: 12px; max-width: 70%; }
+    .user { background-color: #2563eb; color: white; margin-left: auto; }
+    .assistant { background-color: #f3f4f6; color: black; margin-right: auto; }
+    .typing { font-style: italic; color: #6b7280; margin: 10px 0; }
+  </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+
+<div class="bg-white shadow-lg rounded-2xl p-6 w-full max-w-2xl">
+  <h1 class="text-2xl font-bold text-gray-900 mb-4">⚖️ LegalLens AI Assistant (Offline)</h1>
+  <div id="chat-box" class="chat-container border rounded-lg p-4 bg-gray-50"></div>
+
+  <form id="chat-form" class="mt-4 flex gap-2">
+    <input id="user-input" class="flex-1 p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+           placeholder="Ask me about legal documents..." required />
+    <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Send</button>
+  </form>
+</div>
+
+<script>
+// --- Offline chatbot database with variations ---
+const responses = [
+
+{ keywords: ["Hiiii", "hii", "hello", "hola", "Hyyy", "heyy"], replies: [
+    "Hello , how are u doing , how can i help you..!!"
+  ]},
+
+{ keywords: ["I have query ", "legal documents", "legal"], replies: [
+    "what is your query/case related to?"
+  ]},
+
+ 
+  { keywords: ["aadhaar", "adhaar", "adhar", "aadhaar card", "adhaar card", "adhar card"], replies: [
+      "Aadhaar is a 12-digit unique identification number issued by the UIDAI (Unique Identification Authority of India). It serves as both identity and address proof across India, linking demographic and biometric information of residents. Aadhaar is widely used for government services, subsidies, and banking verification. The data collected is protected under the Aadhaar Act, 2016.",
+      "Source: https://uidai.gov.in"
+  ]},
+  // 2
+  { keywords: ["pan", "pan card"], replies: [
+      "PAN (Permanent Account Number) is a 10-character alphanumeric identifier issued by the Income Tax Department of India. It is used primarily for tracking financial transactions, filing income tax returns, and preventing tax evasion. PAN is mandatory for opening bank accounts, investments, and high-value purchases.",
+      "Source: https://www.incometaxindia.gov.in/pages/tax-information-services.aspx"
+  ]},
+  // 3
+  { keywords: ["passport"], replies: [
+      "A passport is an official government-issued document that certifies the identity and nationality of the holder for international travel. In India, passports are issued by the Ministry of External Affairs. It contains details such as name, date of birth, photograph, and biometric information, and is necessary for visa applications and cross-border travel.",
+      "Source: https://www.passportindia.gov.in"
+  ]},
+  // 4
+  { keywords: ["voter id", "voter card"], replies: [
+      "The Voter ID card is issued by the Election Commission of India to eligible citizens to enable voting in elections. It serves as both proof of identity and age. Voter ID is used in various government and private services as a valid identification document, and it contains personal details like name, photo, and constituency.",
+      "Source: https://eci.gov.in"
+  ]},
+  // 5
+  { keywords: ["driving license", "driving licence"], replies: [
+      "A driving license is an official document permitting an individual to operate a motor vehicle on public roads. Issued by the Regional Transport Office (RTO), it also serves as a valid identity and address proof. It includes details such as the license holder’s name, date of birth, photo, and the type of vehicles permitted to drive.",
+      "Source: https://parivahan.gov.in"
+  ]},
+  // 6
+  { keywords: ["birth certificate"], replies: [
+      "A birth certificate is an official record documenting the birth of a child. Issued by municipal or local authorities, it provides information like name, date, and place of birth, and parents’ details. It is essential for school admissions, passport issuance, and legal identity verification.",
+      "Source: https://mohfw.gov.in"
+  ]},
+  // 7
+  { keywords: ["marriage certificate"], replies: [
+      "A marriage certificate is an official proof of the legal union between two individuals. It is issued by local municipal authorities or the registrar under the Special Marriage Act or personal laws. The certificate records names of the spouses, date, and place of marriage, and is used for legal, financial, and social purposes.",
+      "Source: https://legalaffairs.gov.in"
+  ]},
+  // 8
+  { keywords: ["death certificate"], replies: [
+      "A death certificate is an official document certifying the death of a person. Issued by municipal authorities or hospitals, it includes details such as the deceased’s name, date, and place of death. This document is essential for inheritance, insurance claims, and closure of financial accounts.",
+      "Source: https://mohfw.gov.in"
+  ]},
+  // 9
+  { keywords: ["contract"], replies: [
+      "A contract is a legally binding agreement between two or more parties outlining their rights and obligations. Contracts can be written, oral, or electronic, but certain types like property transactions must be in writing. They are enforceable under the Indian Contract Act, 1872 and are essential for commercial and personal dealings.",
+      "Source: https://indiacode.nic.in/handle/123456789/2319"
+  ]},
+  // 10
+  { keywords: ["agreement"], replies: [
+      "An agreement is a mutual understanding between parties about their rights and duties. While all contracts are agreements, not all agreements are legally enforceable as contracts. Agreements are commonly used in business partnerships, employment, and property arrangements.",
+      "Source: https://indiacode.nic.in/handle/123456789/2319"
+  ]},
+  // 11
+  { keywords: ["ration card", "rationcard"], replies: [
+      "A ration card is issued by state governments to households to access subsidized food and fuel under the Public Distribution System (PDS). It also acts as a valid address and identity proof. Ration cards are categorized based on income and eligibility criteria.",
+      "Source: https://dfpd.gov.in"
+  ]},
+  // 12
+  { keywords: ["electricity bill", "electricity connection bill"], replies: [
+      "An electricity bill is often accepted as a proof of residence. It is issued monthly by electricity distribution companies and contains the consumer’s name, address, and account number. It is commonly used for banking KYC, government services, and legal procedures.",
+      "Source: https://powermin.gov.in"
+  ]},
+  // 13
+  { keywords: ["water bill"], replies: [
+      "A water bill serves as proof of residence and is issued by municipal water authorities. It contains account details, consumer name, and address. Water bills are accepted for government documentation, banking KYC, and various applications requiring proof of address.",
+      "Source: https://mohua.gov.in"
+  ]},
+  // 14
+  { keywords: ["gas connection", "lpg connection"], replies: [
+      "A gas connection bill is considered a valid address proof. Issued by authorized gas distribution companies, it contains the consumer name, connection number, and address. It is used in financial verification, KYC processes, and official documentation.",
+      "Source: https://www.indianoil.in"
+  ]},
+  // 15
+  { keywords: ["passport application"], replies: [
+      "Passport application documents are submitted to obtain a passport. They include proof of identity, address, and citizenship. Passport services are managed by the Ministry of External Affairs and include verification of applicant details before issuance.",
+      "Source: https://www.passportindia.gov.in"
+  ]},
+  // 16
+  { keywords: ["income certificate"], replies: [
+      "An income certificate certifies an individual’s annual earnings and is issued by local authorities. It is required for government scholarships, subsidies, and certain legal transactions. It includes details like name, income, and date of issue.",
+      "Source: https://services.india.gov.in"
+  ]},
+  // 17
+  { keywords: ["solvency certificate"], replies: [
+      "A solvency certificate confirms that an individual or business is financially sound. Issued by banks or authorities, it is used for tender applications, loan approvals, and business transactions. It contains personal or business details and financial credibility.",
+      "Source: https://rbi.org.in"
+  ]},
+  // 18
+  { keywords: ["divorce certificate", "divorce decree"], replies: [
+      "A divorce certificate confirms the legal dissolution of a marriage. It is issued by family courts after legal proceedings under the Hindu Marriage Act or Special Marriage Act. The certificate contains details of both parties, date, and legal authority.",
+      "Source: https://legalaffairs.gov.in"
+  ]},
+  // 19
+  { keywords: ["employment certificate", "experience certificate"], replies: [
+      "Employment or experience certificates are issued by employers to confirm the employment period and job role of an individual. They are required for new job applications, loans, or official verification. The certificate typically contains job title, duration, and company details.",
+      "Source: https://www.labour.gov.in"
+  ]},
+  // 20
+  { keywords: ["rental agreement", "lease deed"], replies: [
+      "A rental agreement is a legal contract between a landlord and tenant. It outlines rent, tenure, rights, and obligations. It is enforceable under the Indian Contract Act and may need registration if the tenure exceeds 12 months.",
+      "Source: https://indiacode.nic.in"
+  ]},
+  // 21
+  { keywords: ["partnership deed", "partnership agreement"], replies: [
+      "A partnership deed legally documents the relationship between business partners. It specifies profit sharing, responsibilities, and dispute resolution mechanisms. Registration of the deed under the Indian Partnership Act is recommended to ensure enforceability.",
+      "Source: https://indiacode.nic.in"
+  ]},
+  // 22
+  { keywords: ["society registration", "society certificate"], replies: [
+      "Society registration gives legal recognition to voluntary associations. Issued under the Societies Registration Act, 1860, it includes the name, objectives, and governing members. It is required for banking, taxation, and legal protection.",
+      "Source: https://indiacode.nic.in"
+  ]},
+  // 23
+  { keywords: ["trust registration", "trust certificate"], replies: [
+      "Trust registration legally recognizes charitable or private trusts. Registered under the Indian Trusts Act, 1882, it contains the trust name, objectives, and trustee details. Registration is essential to obtain tax benefits and legal recognition.",
+      "Source: https://indiacode.nic.in"
+  ]},
+  // 24
+  { keywords: ["gst certificate", "gst registration"], replies: [
+      "GST registration certificate proves that a business is registered under Goods and Services Tax. It includes GSTIN, business name, and registered address. It is mandatory for invoicing, tax compliance, and audits.",
+      "Source: https://www.gst.gov.in"
+  ]},
+  // 25
+  { keywords: ["insurance certificate", "insurance policy"], replies: [
+      "An insurance certificate proves that a person or asset is covered under an insurance policy. It includes policyholder information, coverage type, and duration. It is required for claims, loans, and legal protection.",
+      "Source: https://www.irdai.gov.in"
+  ]}
+  
+];
+
+// --- DOM Elements ---
+const chatBox = document.getElementById("chat-box");
+const chatForm = document.getElementById("chat-form");
+const userInput = document.getElementById("user-input");
+
+// --- Add message ---
+function addMessage(role, text) {
+  const msg = document.createElement("div");
+  msg.classList.add("message", role === "user" ? "user" : "assistant");
+  msg.innerText = text;
+  chatBox.appendChild(msg);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+// --- Get bot reply ---
+function getBotReply(message) {
+  message = message.toLowerCase().trim();
+
+  let matchedReplies = [];
+
+  // Search for any keyword matches
+  for (let r of responses) {
+    for (let k of r.keywords) {
+      if (message.includes(k)) {
+        matchedReplies.push(...r.replies);
+      }
+    }
+  }
+
+  if (matchedReplies.length > 0) {
+    // Return a random reply
+    const idx = Math.floor(Math.random() * matchedReplies.length);
+    return matchedReplies[idx];
+  } else {
+    return "I'm sorry, I don't understand that. Can you ask about legal documents or identity proofs?";
+  }
+}
+
+// --- Form submission ---
+chatForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const message = userInput.value.trim();
+  if (!message) return;
+
+  addMessage("user", message);
+  userInput.value = "";
+
+  // Simulate typing delay
+  setTimeout(() => {
+    const reply = getBotReply(message);
+    addMessage("assistant", reply);
+  }, 300);
+});
+</script>
+</body>
+</html>

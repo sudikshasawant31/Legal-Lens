@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Annotator Plugin - Legal Lens Suite</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #4285F4;
+            --secondary: #34A853;
+            --accent: #FBBC05;
+            --destructive: #EA4335;
+            --background: #FFFFFF;
+            --foreground: #1F2937;
+            --muted: #F1F5F9;
+            --muted-foreground: #6B7280;
+            --border: #E5E7EB;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--muted);
+            color: var(--foreground);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Browser Chrome Simulation */
+        .browser-chrome {
+            background: #F1F3F4;
+            border-bottom: 1px solid #DADCE0;
+            padding: 0.5rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .browser-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .browser-button {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #E8EAED;
+        }
+
+        .browser-button:hover {
+            background: #DADCE0;
+        }
+
+        .browser-button.close {
+            background: #FF5F56;
+        }
+
+        .browser-button.minimize {
+            background: #FFBD2E;
+        }
+
+        .browser-button.maximize {
+            background: #27CA3F;
+        }
+
+        .address-bar {
+            flex: 1;
+            background: white;
+            border: 1px solid #DADCE0;
+            border-radius: 1.5rem;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+            color: var(--muted-foreground);
+        }
+
+        .extension-icon {
+            width: 1.5rem;
+            height: 1.5rem;
+            background: var(--primary);
+            border-radius: 0.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* Main Layout */
+        .main-layout {
+            display: flex;
+            height: calc(100vh - 3rem);
+        }
+
+        /* PDF Viewer */
+        .pdf-viewer {
+            flex: 1;
+            background: #525659;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .pdf-toolbar {
+            background: #323639;
+            color: white;
+            padding: 0.75rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.875rem;
+        }
+
+        .pdf-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .pdf-button {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 0.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .pdf-button:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .zoom-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .pdf-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            overflow: auto;
+        }
+
+        .pdf-page {
+            background: white;
+            width: 100%;
+            max-width: 600px;
+            min-height: 800px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            position: relative;
+            padding: 2rem;
+            font-size: 0.875rem;
+            line-height: 1.6;
+        }
+
+        .pdf-title {
+            text-align: center;
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-bottom: 2rem;
+            text-transform: uppercase;
+        }
+
+        .pdf-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .pdf-clause {
+            margin-bottom: 1rem;
+            padding: 0.5rem;
+            border-radius: 0.25rem;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .pdf-clause.highlighted-risk {
+            background: rgba(234, 67, 53, 0.1);
+            border-left: 3px solid var(--destructive);
+        }
+
+        .pdf-clause.highlighted-safe {
+            background: rgba(52, 168, 83, 0.1);
+            border-left: 3px solid var(--secondary);
+        }
+
+        .pdf-clause.highlighted-warning {
+            background: rgba(251, 188, 5, 0.1);
+            border-left: 3px solid var(--accent);
+        }
+
+        .pdf-clause:hover {
+            transform: translateX(2px);
+        }
+
+        .highlight-marker {
+            position: absolute;
+            right: 0.5rem;
+            top: 0.5rem;
+            width: 1rem;
+            height: 1rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            color: white;
+            font-weight: bold;
+        }
+
+        .highlight-marker.risk {
+            background: var(--destructive);
+        }
+
+        .highlight-marker.safe {
+            background: var(--secondary);
+        }
+
+        .highlight-marker.warning {
+            background: var(--accent);
+            color: black;
+        }
+
+        /* Annotation Panel */
+        .annotation-panel {
+            width: 400px;
+            background: white;
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            background: var(--primary);
+            color: white;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .panel-title {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .close-panel {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            padding: 0.25rem;
+            border-radius: 0.25rem;
+        }
+
+        .close-panel:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .panel-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .analysis-summary {
+            background: var(--muted);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .summary-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .summary-stats {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.875rem;
+        }
+
+        .stat-icon {
+            width: 1rem;
+            height: 1rem;
+        }
+
+        .stat-icon.risk { color: var(--destructive); }
+        .stat-icon.safe { color: var(--secondary); }
+        .stat-icon.warning { color: var(--accent); }
+
+        .annotations-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .annotation-item {
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .annotation-item:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .annotation-item.risk {
+            border-left: 3px solid var(--destructive);
+        }
+
+        .annotation-item.safe {
+            border-left: 3px solid var(--secondary);
+        }
+
+        .annotation-item.warning {
+            border-left: 3px solid var(--accent);
+        }
+
+        .annotation-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+
+        .annotation-title {
+            font-weight: 500;
+            font-size: 0.875rem;
+        }
+
+        .annotation-type {
+            padding: 0.125rem 0.5rem;
+            border-radius: 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .annotation-type.risk {
+            background: rgba(234, 67, 53, 0.1);
+            color: var(--destructive);
+        }
+
+        .annotation-type.safe {
+            background: rgba(52, 168, 83, 0.1);
+            color: var(--secondary);
+        }
+
+        .annotation-type.warning {
+            background: rgba(251, 188, 5, 0.1);
+            color: #F59E0B;
+        }
+
+        .annotation-text {
+            font-size: 0.875rem;
+            color: var(--muted-foreground);
+            margin-bottom: 0.5rem;
+        }
+
+        .annotation-explanation {
+            font-size: 0.875rem;
+            line-height: 1.5;
+        }
+
+        .icon {
+            width: 1rem;
+            height: 1rem;
+            fill: currentColor;
+        }
+
+        @media (max-width: 1024px) {
+            .annotation-panel {
+                width: 300px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-layout {
+                flex-direction: column;
+            }
+            
+            .annotation-panel {
+                width: 100%;
+                height: 40vh;
+            }
+            
+            .pdf-viewer {
+                height: 60vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Browser Chrome -->
+    <div class="browser-chrome">
+        <div class="browser-controls">
+            <button class="browser-button close"></button>
+            <button class="browser-button minimize"></button>
+            <button class="browser-button maximize"></button>
+        </div>
+        <input class="address-bar" value="https://docs.google.com/document/rental-agreement-final" readonly>
+        <div class="extension-icon" title="Legal Lens AI Extension">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/>
+                <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="main-layout">
+        <!-- PDF Viewer -->
+        <div class="pdf-viewer">
+            <div class="pdf-toolbar">
+                <div class="pdf-controls">
+                    <button class="pdf-button">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
+                        </svg>
+                        rental_agreement_final.pdf
+                    </button>
+                </div>
+                <div class="zoom-controls">
+                    <button class="pdf-button">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/>
+                            <path d="M21 21l-4.35-4.35"/>
+                            <line x1="8" x2="14" y1="11" y2="11"/>
+                        </svg>
+                    </button>
+                    <span>100%</span>
+                    <button class="pdf-button">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/>
+                            <path d="M21 21l-4.35-4.35"/>
+                            <line x1="8" x2="14" y1="11" y2="11"/>
+                            <line x1="11" x2="11" y1="8" y2="14"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="pdf-content">
+                <div class="pdf-page">
+                    <h1 class="pdf-title">Rental Agreement</h1>
+                    
+                    <div class="pdf-section">
+                        <p><strong>Property Address:</strong> 123 Main Street, Apartment 4B, Mumbai, Maharashtra 400001</p>
+                        <p><strong>Landlord:</strong> Rajesh Kumar</p>
+                        <p><strong>Tenant:</strong> Priya Sharma</p>
+                        <p><strong>Lease Term:</strong> 12 months starting January 1, 2024</p>
+                    </div>
+
+                    <div class="pdf-section">
+                        <h3>Terms and Conditions</h3>
+                        
+                        <div class="pdf-clause highlighted-safe" onclick="highlightAnnotation('safe1')">
+                            <div class="highlight-marker safe">✓</div>
+                            <p><strong>1. Monthly Rent:</strong> The tenant agrees to pay a monthly rent of ₹25,000 (Twenty-five thousand rupees) on or before the 5th day of each month.</p>
+                        </div>
+
+                        <div class="pdf-clause highlighted-risk" onclick="highlightAnnotation('risk1')">
+                            <div class="highlight-marker risk">!</div>
+                            <p><strong>2. Security Deposit:</strong> The tenant shall pay a security deposit of ₹1,50,000 (One lakh fifty thousand rupees) equivalent to 6 months rent before taking possession of the property.</p>
+                        </div>
+
+                        <div class="pdf-clause highlighted-risk" onclick="highlightAnnotation('risk2')">
+                            <div class="highlight-marker risk">!</div>
+                            <p><strong>3. Late Payment:</strong> In case of late payment of rent, the tenant shall pay a penalty of ₹500 (Five hundred rupees) per day for each day of delay.</p>
+                        </div>
+
+                        <div class="pdf-clause highlighted-warning" onclick="highlightAnnotation('warning1')">
+                            <div class="highlight-marker warning">?</div>
+                            <p><strong>4. Maintenance:</strong> The tenant is responsible for all minor repairs and maintenance costs. Major structural repairs remain the landlord's responsibility.</p>
+                        </div>
+
+                        <div class="pdf-clause highlighted-safe" onclick="highlightAnnotation('safe2')">
+                            <div class="highlight-marker safe">✓</div>
+                            <p><strong>5. Notice Period:</strong> Either party may terminate this agreement by giving 30 days written notice to the other party.</p>
+                        </div>
+
+                        <div class="pdf-clause" onclick="highlightAnnotation('neutral1')">
+                            <p><strong>6. Utilities:</strong> The tenant shall be responsible for electricity, water, gas, and internet charges during the tenancy period.</p>
+                        </div>
+
+                        <div class="pdf-clause highlighted-warning" onclick="highlightAnnotation('warning2')">
+                            <div class="highlight-marker warning">?</div>
+                            <p><strong>7. Property Condition:</strong> The tenant agrees to maintain the property in good condition and return it in the same state as received, normal wear and tear excepted.</p>
+                        </div>
+                    </div>
+
+                    <div class="pdf-section">
+                        <p><strong>Landlord Signature:</strong> ___________________ Date: ___________</p>
+                        <p><strong>Tenant Signature:</strong> ___________________ Date: ___________</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Annotation Panel -->
+        <div class="annotation-panel">
+            <div class="panel-header">
+                <h3 class="panel-title">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/>
+                        <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/>
+                    </svg>
+                    Legal AI Analysis
+                </h3>
+                <button class="close-panel" onclick="window.close()">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="panel-content">
+                <div class="analysis-summary">
+                    <h4 class="summary-title">Document Analysis Summary</h4>
+                    <div class="summary-stats">
+                        <div class="stat-item">
+                            <svg class="stat-icon risk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                            </svg>
+                            <span>2 High Risk</span>
+                        </div>
+                        <div class="stat-item">
+                            <svg class="stat-icon warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                            </svg>
+                            <span>2 Review</span>
+                        </div>
+                        <div class="stat-item">
+                            <svg class="stat-icon safe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span>2 Standard</span>
+                        </div>
+                    </div>
+                    <p style="font-size: 0.875rem; color: var(--muted-foreground);">
+                        This rental agreement contains several concerning clauses that require attention.
+                    </p>
+                </div>
+
+                <div class="annotations-list">
+                    <div id="risk1" class="annotation-item risk">
+                        <div class="annotation-header">
+                            <span class="annotation-title">Excessive Security Deposit</span>
+                            <span class="annotation-type risk">High Risk</span>
+                        </div>
+                        <p class="annotation-text">"6 months rent as security deposit"</p>
+                        <p class="annotation-explanation">
+                            This security deposit is unusually high. Standard practice is 1-2 months rent. This ties up significant capital and may indicate predatory practices. Consider negotiating to reduce this amount.
+                        </p>
+                    </div>
+
+                    <div id="risk2" class="annotation-item risk">
+                        <div class="annotation-header">
+                            <span class="annotation-title">Harsh Late Fee Policy</span>
+                            <span class="annotation-type risk">High Risk</span>
+                        </div>
+                        <p class="annotation-text">"₹500 per day late fee"</p>
+                        <p class="annotation-explanation">
+                            Daily late fees can accumulate quickly. A 5-day delay would cost ₹2,500. Most agreements use flat monthly late fees or percentage-based penalties. Negotiate for a more reasonable structure.
+                        </p>
+                    </div>
+
+                    <div id="warning1" class="annotation-item warning">
+                        <div class="annotation-header">
+                            <span class="annotation-title">Maintenance Responsibility</span>
+                            <span class="annotation-type warning">Review Needed</span>
+                        </div>
+                        <p class="annotation-text">"Tenant responsible for minor repairs"</p>
+                        <p class="annotation-explanation">
+                            The definition of "minor repairs" is vague. Request a clear list of what constitutes minor vs. major repairs to avoid disputes later.
+                        </p>
+                    </div>
+
+                    <div id="warning2" class="annotation-item warning">
+                        <div class="annotation-header">
+                            <span class="annotation-title">Property Condition Clause</span>
+                            <span class="annotation-type warning">Review Needed</span>
+                        </div>
+                        <p class="annotation-text">"Return in same state as received"</p>
+                        <p class="annotation-explanation">
+                            Ensure a detailed inventory and condition report is created at move-in to document the property's initial state and protect against unfair deductions.
+                        </p>
+                    </div>
+
+                    <div id="safe1" class="annotation-item safe">
+                        <div class="annotation-header">
+                            <span class="annotation-title">Standard Rent Terms</span>
+                            <span class="annotation-type safe">Standard</span>
+                        </div>
+                        <p class="annotation-text">"Monthly rent ₹25,000 by 5th"</p>
+                        <p class="annotation-explanation">
+                            The rent amount and payment date are reasonable and clearly stated. The 5th of the month provides adequate time for payment processing.
+                        </p>
+                    </div>
+
+                    <div id="safe2" class="annotation-item safe">
+                        <div class="annotation-header">
+                            <span class="annotation-title">Fair Notice Period</span>
+                            <span class="annotation-type safe">Standard</span>
+                        </div>
+                        <p class="annotation-text">"30 days written notice"</p>
+                        <p class="annotation-explanation">
+                            This is a standard and fair notice period that protects both tenant and landlord rights, providing adequate time for transition planning.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function highlightAnnotation(annotationId) {
+            // Remove previous highlights
+            document.querySelectorAll('.annotation-item').forEach(item => {
+                item.style.boxShadow = '';
+                item.style.transform = '';
+            });
+
+            // Highlight selected annotation
+            const annotation = document.getElementById(annotationId);
+            if (annotation) {
+                annotation.style.boxShadow = '0 4px 20px rgba(66, 133, 244, 0.3)';
+                annotation.style.transform = 'translateX(4px)';
+                annotation.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+    </script>
+</body>
+</html>
